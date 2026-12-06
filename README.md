@@ -1,67 +1,58 @@
-# Agentic Filesystem Demo
+# Filesystem context for agents
 
-A construction agent finds two related issues and asks one worker to propose a joint review. The runner checks access at retrieval, export, and review.
+An agent can find context the way a person explores an unfamiliar repository. It lists files, reads an index, searches for relevant terms, and opens only the sections it needs. It saves its result with source references so the next stage can continue.
 
-The main demo runs locally with synthetic data. It needs Python 3.9 or later. All files in `runs/` stay local to the checkout.
+This repository explains the pattern and gives you two ways to see it. Run the Unix walkthrough for a repeatable trace. Ask a shell agent to explore the same workspace to see how a model chooses its next read.
 
-## Run the construction demo
+## Start here
 
-```sh
-python3 run_demo.py
-```
-
-Open `review.md` in the run directory from the command output. It shows a proposed follow-up for two clearance issues on Level 3.
-
-| File | What to inspect |
+| Guide | What it explains |
 |---|---|
-| `evidence.json` | The authorized issues and internal references |
-| `export.json` | The exact packet sent to the worker |
-| `proposal.json` | The worker's proposal after the runner checks its format |
-| `review.md` | The result that the workflow can show |
-| `audit.jsonl` | The recorded access and validation decisions |
+| [The pattern](docs/PATTERN.md) | How an agent discovers context, follows a contract, and leaves a handoff. |
+| [Interpretable Context Methodology](docs/ICM.md) | Why the authors use a folder hierarchy, what they tested, and where it fits. |
+| [OpenAI mcpfs](docs/MCPFS.md) | How files map to a server's resources, skills, and tools. |
+| [Build a workspace](docs/BUILD.md) | How to add a task, define source boundaries, and extend the demo. |
+| [Agent walkthrough](docs/WALKTHROUGH.md) | The commands, evidence, and decision from a live shell agent. |
+| [Linux mount demo](docs/LINUX-DEMO.md) | How to expose the same synthetic sources through a real `mcpfs` mount. |
 
-The fixture includes an issue the requester cannot read. That issue never reaches the worker. The export also excludes project IDs, issue IDs, and descriptions.
+## Run the Unix walkthrough
 
-## See a denial
-
-```sh
-python3 run_demo.py --scenario invented-reference
-python3 run_demo.py --scenario revoked-access
-```
-
-In the first case, the worker adds a reference absent from the export. In the second case, the runner simulates loss of access before review. Inspect `audit.jsonl` for each denial. A denied run produces no `review.md`.
-
-## Follow the stage contracts
-
-[CONTEXT.md](CONTEXT.md) routes the work. Each stage lists its inputs, operation, and output. The Python runner implements the same sequence so the demo works without a model or API key.
-
-The worker is one Python subprocess. It simulates an external sub-agent with JSON on standard input and output. This process is not a security sandbox. A production gateway must enforce destination policy and data rules before it sends evidence to a service. Give the external worker no direct access to the source system.
-
-## Mount the same source with mcpfs
-
-Use this optional path on a Linux host that supports Filesystem in Userspace (FUSE). Follow the [mcpfs build and mount instructions](https://github.com/openai/mcpfs#mount-with-fuse). Set these paths to the build and this checkout.
+From the repository root, run:
 
 ```sh
-export MCPFS_BIN=/path/to/mcpfs/target/release/mcpfs-fusefs
-export DEMO_REPO=/path/to/agentic-filesystem-demo
-mkdir -p /tmp/construction-mcp
-"$MCPFS_BIN" mount stdio:// /tmp/construction-mcp -- python3 "$DEMO_REPO/mcp_fixture.py"
+sh demo/run.sh brief
+sh demo/run.sh compare
 ```
 
-From a second terminal, inspect the catalog and call the fixture tool.
+The two requests follow different stage contracts and select different sources. Each run prints the path to a new directory. Open its `report.md` for the result. Open `trace.txt` to see how the runner arrived there.
 
-```sh
-cd /path/to/agentic-filesystem-demo
-/tmp/construction-mcp/search --tools fixture
-/tmp/construction-mcp/tools/describe_fixture
-python3 run_demo.py --source /tmp/construction-mcp/resources/demo/construction/issues.json
-fusermount3 -u -- /tmp/construction-mcp
-```
+| File | What it shows |
+|---|---|
+| `stage.md` | The stage contract that the runner reads. |
+| `inventory.txt` | The paths found under the source root. |
+| `matches.tsv` | The sources that match the topic. |
+| `evidence.tsv` | The selected evidence with paths and line numbers. |
+| `report.md` | The report built from that evidence. |
+| `trace.txt` | The stages and shell operations for the run. |
 
-The mount exposes the full synthetic fixture to the trusted local runner. The runner still applies the retrieval and export checks. A production source must enforce each caller's access before it returns records. A read-only mount can still expose executable tools that change remote data.
+The walkthrough uses synthetic files and standard shell utilities. The runner follows fixed rules, so you can repeat the result. A shell agent can use its own judgment about which evidence to read and how to write the report.
 
-## Sources
+## Give a shell agent the same task
 
-- [Interpretable Context Methodology](https://github.com/bschnur/icm) defines the folder and handoff pattern.
-- [The ICM paper](https://arxiv.org/html/2603.16021v2#S3.SS3) describes stage contracts and review points.
-- [OpenAI mcpfs](https://github.com/openai/mcpfs#files-and-names) maps Model Context Protocol (MCP) resources, skills, and tools to paths.
+Open this repository in Codex or another agent that can run shell commands. Give it this request:
+
+> Use `demo/workspace` to compare the two processing options. Start at its `CONTEXT.md`. Find the stage contract, search for related sources, and cite the exact paths and lines you use. Save a short report in a new run directory.
+
+The workspace [entry file](demo/workspace/CONTEXT.md) tells the agent where to look. The [agent guide](AGENTS.md) separates trusted instructions from source files. Ask the agent to include its read commands if you want to compare its route with the repeatable trace.
+
+## Two projects address different parts of the pattern
+
+Interpretable Context Methodology (ICM) uses folders and Markdown to describe work. Each stage names its inputs, rules, and output. The runner or agent reads the contract for the current stage. [ICM repository](https://github.com/bschnur/icm) · [ICM paper](https://arxiv.org/html/2603.16021v2)
+
+The Model Context Protocol (MCP) connects clients to tools and resources. OpenAI's `mcpfs` projects an MCP catalog as paths on Linux. An agent can list paths, open a resource file, or execute a wrapper that calls a remote tool. The same agent can read ordinary files when no mount is necessary. [OpenAI mcpfs](https://github.com/openai/mcpfs)
+
+## Access follows the runtime and the server
+
+A path tells an agent where to look. The runtime controls which paths it can reach. The MCP server and the source system control which records and actions the caller can access.
+
+A read-only mount protects the files in the mount from edits. A program in that mount can still call a remote tool that changes data. The sample MCP server publishes only synthetic data and one read tool. [mcpfs tool invocation](https://github.com/openai/mcpfs#invocation-abi)
