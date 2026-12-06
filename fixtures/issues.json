@@ -1,0 +1,58 @@
+{
+  "projects": [
+    {"id": "P-DEMO", "readers": ["casey", "jamie"]},
+    {"id": "P-NORTH", "readers": ["jamie"]}
+  ],
+  "issues": [
+    {
+      "id": "ISS-101",
+      "project": "P-DEMO",
+      "readers": ["casey", "jamie"],
+      "status": "open",
+      "location": "Level 3 east",
+      "trades": ["ductwork", "sprinkler"],
+      "type": "clearance",
+      "description": "Internal note for the synthetic sprinkler coordination review."
+    },
+    {
+      "id": "ISS-102",
+      "project": "P-DEMO",
+      "readers": ["casey"],
+      "status": "open",
+      "location": "Level 3 east",
+      "trades": ["ductwork", "cable tray"],
+      "type": "clearance",
+      "description": "Internal note for the synthetic cable tray route review."
+    },
+    {
+      "id": "ISS-103",
+      "project": "P-DEMO",
+      "readers": ["jamie"],
+      "status": "open",
+      "location": "Level 3 east",
+      "trades": ["ductwork", "structure"],
+      "type": "clearance",
+      "description": "Restricted synthetic note for the structural coordination review."
+    },
+    {
+      "id": "ISS-201",
+      "project": "P-NORTH",
+      "readers": ["jamie"],
+      "status": "open",
+      "location": "Level 3 east",
+      "trades": ["ductwork", "plumbing"],
+      "type": "clearance",
+      "description": "Synthetic note for the north project coordination review."
+    },
+    {
+      "id": "ISS-104",
+      "project": "P-DEMO",
+      "readers": ["casey"],
+      "status": "closed",
+      "location": "Level 3 east",
+      "trades": ["ductwork", "controls"],
+      "type": "clearance",
+      "description": "Synthetic completion note for a closed issue."
+    }
+  ]
+}
